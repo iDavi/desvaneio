@@ -220,11 +220,16 @@ main:focus { outline: none; }
 .pinpoint { font-size: 15px; color: var(--ink); }
 .when-you-sleep .song-photo { opacity: calc(.42 * var(--exposure)); filter: grayscale(1); mix-blend-mode: luminosity; }
 .when-you-sleep .song-word { color: var(--ink); font-style: italic; text-shadow: -.16em .08em .05em #f1e6e259, .42em -.16em .18em #f1e6e238; }
-.chase, .infohazard .song-photo {
-  left: clamp(20%, var(--aim-x, 50%), 80%);
-  top: clamp(20%, var(--aim-y, 50%), 80%);
+.cat-follower {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: min(clamp(136px, 30vmin, 246px), calc(var(--visible-height) * .86));
+  aspect-ratio: 1; pointer-events: none; will-change: transform;
 }
-.chase { font-size: min(9vw, 90px); font-weight: 700; letter-spacing: -.06em; text-shadow: 2px 1px var(--background); }
+.cat-follower .song-photo { width: 100%; top: 34%; z-index: 0; }
+.cat-follower .chase {
+  top: 83%; font-size: min(7vw, 5.8vh, 52px, calc(var(--visible-height) * .15));
+  font-weight: 700; letter-spacing: -.06em; text-shadow: 2px 1px var(--background);
+}
 .staircase {
   position: absolute; display: flex; flex-wrap: wrap; align-items: flex-start;
   gap: 0 .24em; width: 76%; left: calc(3% + var(--step) * 4.5%);

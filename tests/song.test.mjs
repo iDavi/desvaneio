@@ -117,7 +117,10 @@ test('photo cuts follow playback, including after a backward seek', async () => 
  assert.notEqual(still(141).code, still(138).code);
  assert.equal(photoFrame('csirac', 0, false), null);
  assert(photoFrame('csirac', 2.2, false));
- assert.notEqual(photoFrame('infohazard', 0, true).zoom, photoFrame('infohazard', 1, true).zoom);
+ const cat = time => photoFrame('infohazard', time, true);
+ assert.deepEqual(cat(0), cat(1));
+ assert.equal(cat(0).width, cat(7).width);
+ assert.notEqual(cat(0).code, cat(7).code);
 });
 
 test('gestures start on sung words and reset on a seek', async () => {

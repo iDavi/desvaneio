@@ -40,7 +40,7 @@ export default function SongRoom() {
       const visible = Math.max(0, Math.min(box.bottom, height) - Math.max(box.top, 0));
       const barHeight = parseFloat(getComputedStyle(element).getPropertyValue('--song-bar-height'));
       setView({
-        bar: visible >= box.height * .2,
+        bar: window.scrollY > 0 && visible >= box.height * .2,
         cats: visible >= box.height * .5,
         top: Math.max(0, box.top),
         bottom: Math.max(0, Math.min(box.bottom, height - barHeight)),
@@ -110,15 +110,8 @@ export default function SongRoom() {
     }
   }, [song, view.bar, reducedMotion]);
 
-  function aim(event) {
-    if (song.id !== 'infohazard' || reducedMotion) return;
-    const style = room.current.style;
-    style.setProperty('--aim-x', event.clientX + 'px');
-    style.setProperty('--aim-y', event.clientY - view.top + 'px');
-  }
-
   return (
-    <section ref={room} onPointerMove={aim} onPointerDown={aim} className="song-room" aria-label={`${song.title} — ${song.artist}`}>
+    <section ref={room} className="song-room" aria-label={`${song.title} — ${song.artist}`}>
       <audio ref={audio} preload="none" src={`${import.meta.env.BASE_URL}audio/${song.id}.m4a`}
         onPlay={() => { setPlaying(true); setHasPlayed(true); }} onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setTime(audio.current.currentTime); }}

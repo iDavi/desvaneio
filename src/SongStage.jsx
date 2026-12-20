@@ -1,3 +1,4 @@
+import CatFollower from './CatFollower';
 import { useMemo } from 'react';
 import { lyricEffect } from './lyricEffects';
 import StarField from './StarField';
@@ -9,7 +10,7 @@ function Photo({ frame, opacity }) {
       '--exposure': opacity, '--x': frame.x - i * 13 + '%', '--y': frame.y - i * 7 + '%',
       '--size': frame.width + 'vmin', '--shift': (frame.shift ?? 0) + 'px',
     }}>
-      <img alt="" src={`https://http.cat/${frame.code}.jpg`} style={{ scale: frame.zoom ?? 1 }} />
+      <img alt="" src={`https://http.cat/${frame.code}.jpg`} />
     </div>
   ));
 }
@@ -32,15 +33,19 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
   const chase = effect === 'infohazard' && last && (index < 8 || index % 3 === 2);
   const repeat = effect === 'somebody-pay-nina';
   const line = row;
+  const photos = layers.map(layer => <Photo key={layer.start} {...layer} />);
 
   return <>
     <div className={`song-words ${effect} ${line ? 'is-row' : ''}`} aria-hidden="true"
       style={{ top: view.top, height, '--visible-height': height + 'px' }}>
       <StarField song={song} time={reducedMotion ? 0 : time} cue={cue} />
-      {layers.map(layer => <Photo key={layer.start} {...layer} />)}
+      {effect === 'infohazard' ? <CatFollower>
+        {photos}
+        {chase && <span className="chase">{last.text}</span>}
+      </CatFollower> : photos}
       {accent ? <span className={index % 4 === 0 ? 'pinpoint' : 'shout'}
         style={{ '--letters': last.text.length }}>{last.text}</span>
-        : chase ? <span className="chase">{last.text}</span>
+        : chase ? null
         : repeat ? <div className="staircase" style={{ '--step': index % 5 }}>
           {words.map((word, i) => <span key={word.id} className="song-word"
             style={{ visibility: word.visible ? 'visible' : 'hidden', marginTop: (i % 4) * .48 + 'em' }}>{word.text}</span>)}

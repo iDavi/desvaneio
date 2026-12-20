@@ -5,7 +5,7 @@ import { smooth } from './sky.js';
 export const photos = {
   csirac: [100, 206, 304, 418, 500, 406],
   'when-you-sleep': [200, 304, 404],
-  infohazard: [404, 302, 406, 100],
+  infohazard: [100, 302, 404, 406],
   'somebody-pay-nina': [402, 418],
 };
 
@@ -30,9 +30,7 @@ export function photoFrame(id, time, gap, index, cue) {
   if (id === 'infohazard') {
     const cut = Math.floor(time * 148 / 120);
     if (!gap && index >= 8 && cut % 4 !== 0) return null;
-    const depth = 1 - Math.cos(cut * 1.31);
-    return { code: codes[Math.floor(cut / 4) % codes.length], x: 50, y: 50,
-      width: 24 + 6 * Math.cos(cut * .76), zoom: 1 + depth * 1.1 };
+    return { code: codes[Math.floor(cut / 8) % codes.length], x: 50, y: 50, width: 30 };
   }
   const beat = Math.floor(time * 145 / 60);
   if (!gap && beat % 8 !== 5) return null;

@@ -18,21 +18,21 @@ function fraction(n) {
   return n - Math.floor(n);
 }
 
+// Alternate tips and inner corners, with one tip pointing straight up.
+const outline = Array.from({ length: 10 }, (_, i) => {
+  const angle = i * Math.PI / 5 - Math.PI / 2;
+  const r = i % 2 ? .42 : 1;
+  return [r * Math.cos(angle), r * Math.sin(angle)];
+});
+
 function star(ctx, x, y, radius) {
-  const px = x;
-  const py = y;
   if (radius <= 2) {
-    ctx.fillRect(px, py, radius, radius);
+    ctx.fillRect(x, y, radius, radius);
     return;
   }
   ctx.beginPath();
-  ctx.moveTo(px, py - radius);
-  for (let i = 0; i < 4; i++) {
-    const dx = [1, 0, -1, 0][i];
-    const dy = [0, 1, 0, -1][i];
-    ctx.quadraticCurveTo(px + (dx + dy) * radius * .14, py + (dy - dx) * radius * .14,
-      px + dx * radius, py + dy * radius);
-  }
+  for (const [dx, dy] of outline) ctx.lineTo(x + dx * radius, y + dy * radius);
+  ctx.closePath();
   ctx.fill();
 }
 
