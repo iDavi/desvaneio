@@ -3,7 +3,7 @@ import whenYouSleepLyrics from './when-you-sleep-lyrics.json' with { type: 'json
 import infohazardLyrics from './infohazard-lyrics.json' with { type: 'json' };
 import somebodyPayNinaLyrics from './somebody-pay-nina-lyrics.json' with { type: 'json' };
 
-// New lyric cues use LRCLIB lines 26193024 and 31226351 with estimated word timings.
+// LRCLIB 26193024 and 31226351. Somebody Pay Nina follows the vocal edits at 135 BPM.
 export const songs = [
   { id: 'csirac', title: 'CSIRAC', artist: 'Ninajirachi', duration: 201.931, lyrics: csiracLyrics },
   { id: 'when-you-sleep', title: 'When You Sleep', artist: 'my bloody valentine', duration: 251.88, lyrics: whenYouSleepLyrics, startTime: whenYouSleepLyrics[0].words[0].start },

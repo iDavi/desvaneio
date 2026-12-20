@@ -136,3 +136,27 @@ test('instrumentals hold one still and fade out before the next phrase', async (
  assert(instrumentalPhoto(song, 143.05).opacity < .1);
  assert.equal(instrumentalPhoto(song, 143.2), null);
 });
+
+test('Somebody Pay Nina tracks the repeated vocal sample and the chopped ending', async () => {
+ const { songs } = await import('../src/songs.js');
+ const { lyrics } = songs.find(s => s.id === 'somebody-pay-nina');
+ function wordAt(time) {
+  const line = visibleLyrics(lyrics, time);
+  return line?.words[line.active]?.text;
+ }
+ assert.equal(wordAt(14.95), undefined);
+ assert.equal(wordAt(16.05), 'say');
+ for (const n of [0,2,3,4,5,7,8]) {
+  const shift = n * 32 * 60 / 135;
+  assert.equal(wordAt(18.65 + shift), 'song');
+  assert.equal(wordAt(19.65 + shift), 'paid');
+  assert.equal(wordAt(23.13 + shift), 'day');
+ }
+ const stutter = visibleLyrics(lyrics, 28.3);
+ assert.equal(stutter.words.filter(w => w.text === 'if').length, 5);
+ assert.equal(visibleLyrics(lyrics, 29.2).active, 5);
+ assert.equal(wordAt(29.39), "I've");
+ assert.equal(wordAt(115.45), 'Say');
+ assert.equal(wordAt(143.6), "nothin'");
+ assert.equal(wordAt(144.15), undefined);
+});
