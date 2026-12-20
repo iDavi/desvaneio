@@ -169,3 +169,41 @@ test('shooting star reaches a stop on vocal entries and restores its phase after
   assert.equal(flightAt(times,first).progress, 0);
  }
 });
+
+test('shooting star carries its velocity through every waypoint, including old loop boundaries', async () => {
+ const { flightPath, flightPoint, flightTimes, projectSky } = await import('../src/sky.js');
+ const { songs } = await import('../src/songs.js');
+ const sky = projectSky(390, 670);
+ for (const song of songs) {
+  const times = flightTimes(song, 2);
+  const path = flightPath(sky, times, 390, 670, .1);
+  const delta = .00001;
+  for (const t of times.slice(1, -1)) {
+   const before = flightPoint(path, times, t - delta);
+   const at = flightPoint(path, times, t);
+   const after = flightPoint(path, times, t + delta);
+   for (let axis = 0; axis < 2; axis++) {
+    const incoming = (at[axis] - before[axis]) / delta;
+    const outgoing = (after[axis] - at[axis]) / delta;
+    assert(Math.abs(incoming - outgoing) < .12);
+   }
+   assert(Math.abs(after[0] - before[0]) > delta);
+  }
+ }
+});
+
+test('lyric effects ease out before the next cue, while photo changes overlap', async () => {
+ const { songs } = await import('../src/songs.js');
+ const { lyricEffect } = await import('../src/lyricEffects.js');
+ const { photoLayers, photoTimeline } = await import('../src/songFrames.js');
+ const song = songs.find(s => s.id === 'csirac');
+ for (const t of [4.5, 5.98, 6.56]) {
+  for (const dt of [-.001, .001]) assert((lyricEffect(song, t + dt)?.weight ?? 0) < .001);
+ }
+ const frames = photoTimeline(songs.find(s => s.id === 'when-you-sleep'));
+ const layers = photoLayers(frames, 140.45, .9);
+ assert.equal(layers.length, 2);
+ assert.notEqual(layers[0].frame.code, layers[1].frame.code);
+ for (const layer of layers) assert(Math.abs(layer.opacity - .5) < .001);
+ assert.deepEqual(photoLayers(frames, 140.45, .9), layers);
+});

@@ -1,11 +1,12 @@
+import { useMemo } from 'react';
 import { lyricEffect } from './lyricEffects';
 import StarField from './StarField';
-import { photoFrame } from './songFrames';
+import { photoLayers, photoTimeline } from './songFrames';
 
-function Photo({ frame }) {
+function Photo({ frame, opacity }) {
   return Array.from({ length: frame.copies ?? 1 }, (_, i) => (
     <div key={i} className="song-photo" style={{
-      '--x': frame.x - i * 13 + '%', '--y': frame.y - i * 7 + '%',
+      '--exposure': opacity, '--x': frame.x - i * 13 + '%', '--y': frame.y - i * 7 + '%',
       '--size': frame.width + 'vmin', '--shift': (frame.shift ?? 0) + 'px',
     }}>
       <img alt="" src={`https://http.cat/${frame.code}.jpg`} style={{ scale: frame.zoom ?? 1 }} />
@@ -17,9 +18,11 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
   const { index, words = [], row } = lyrics ?? {};
   const active = words.filter(word => word.visible);
   const last = active.at(-1);
-  const gap = !last;
+
   const cue = reducedMotion ? null : lyricEffect(song, time);
-  const frame = view.cats && !reducedMotion && photoFrame(song.id, time, gap, index, cue);
+  const timeline = useMemo(() => photoTimeline(song), [song]);
+  const fade = { csirac: .14, 'when-you-sleep': .9, infohazard: .32, 'somebody-pay-nina': .16 }[song.id];
+  const layers = view.cats && !reducedMotion ? photoLayers(timeline, time, fade) : [];
   const drift = cue?.name === 'away' ? cue.progress ** 2 : 0;
   const fall = cue?.name === 'down' ? cue.progress ** 2 : 0;
   const effect = reducedMotion ? '' : song.id;
@@ -34,7 +37,7 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
     <div className={`song-words ${effect} ${line ? 'is-row' : ''}`} aria-hidden="true"
       style={{ top: view.top, height, '--visible-height': height + 'px' }}>
       <StarField song={song} time={reducedMotion ? 0 : time} cue={cue} />
-      {frame && <Photo frame={frame} />}
+      {layers.map(layer => <Photo key={layer.start} {...layer} />)}
       {accent ? <span className={index % 4 === 0 ? 'pinpoint' : 'shout'}
         style={{ '--letters': last.text.length }}>{last.text}</span>
         : chase ? <span className="chase">{last.text}</span>

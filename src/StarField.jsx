@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { flightAt, flightTimes, projectSky } from './sky';
+import { lyricEffect } from './lyricEffects';
+import { flightPoint, flightPath, flightTimes, projectSky, smooth } from './sky';
 
 const red = '#ff8181';
 const bright = '#ffaaaa';
@@ -18,8 +19,8 @@ function fraction(n) {
 }
 
 function star(ctx, x, y, radius) {
-  const px = Math.round(x);
-  const py = Math.round(y);
+  const px = x;
+  const py = y;
   if (radius <= 2) {
     ctx.fillRect(px, py, radius, radius);
     return;
@@ -57,18 +58,31 @@ function constellations(ctx, sky, size, light, pulse, solitary) {
   }
 }
 
-function draw(ctx, width, height, song, time, cue, sky, times) {
-  const { name, age, progress } = cue ?? {};
-  const { period, bend, count } = routes[song];
+// Each point samples the same trajectory slightly earlier in the recording.
+// A tail can span two phrases without collapsing at the boundary.
+function trailPoint(song, time, path, times, width, height) {
+  const cue = lyricEffect(song, time);
+  const { name, weight = 0, progress } = cue ?? {};
+  let offset = 0;
+  if (name === 'stutter') offset = Math.sin(progress * cue.repeats * Math.PI * 2) * .09;
+  if (name === 'rush') offset = .12;
+  if (name === 'paid') offset = Math.sin(progress * Math.PI) * .14;
+  const [x, y] = flightPoint(path, times, time + offset * weight);
+  if (name !== 'orbit' && name !== 'screen') return [x, y];
+  const t = fraction(time * .45);
+  const a = t * Math.PI * 2;
+  const targetX = name === 'orbit' ? .5 + .39 * Math.cos(a) : .1 + .8 * Math.max(0, Math.min(1, 4*t, 3-4*t));
+  const targetY = name === 'orbit' ? .5 + .34 * Math.sin(a) : .15 + .7 * Math.max(0, Math.min(1, 4*t-1, 4-4*t));
+  return [x + weight * (targetX * width - x), y + weight * (targetY * height - y)];
+}
+
+function draw(ctx, width, height, song, time, cue, sky, times, path) {
+  const { name, age, progress, weight = 0 } = cue ?? {};
+  const { period, count } = routes[song.id];
   const size = Math.min(1.35, Math.max(.75, width / 1000));
   const cycle = time / period;
   ctx.clearRect(0, 0, width, height);
-  if (name === 'silence') return;
-  const { index, progress: phase } = flightAt(times, time);
-  if (name === 'candle') {
-    constellations(ctx, sky, size, 1, .5 + .35 * Math.sin(age * 23), true);
-    return;
-  }
+  const quiet = name === 'silence' || name === 'candle';
   const spread = name === 'gather' ? 1 - .94 * progress :
     name === 'scatter' ? Math.min(1, age * 1.6) : 1;
   const dim = name === 'sleep' ? 1 - .94 * progress : name === 'away' ? 1 - progress : 1;
@@ -78,65 +92,48 @@ function draw(ctx, width, height, song, time, cue, sky, times) {
     const near = i % 11 === 0;
     let x = fraction(i * .754877666 + cycle * (near ? .018 : .003));
     let y = fraction(i * .569840296);
+    ctx.fillStyle = red;
+    const alpha = .42 + .28 * Math.sin(i * 7 + cycle * 2);
+    const base = () => star(ctx, width * x, height * y, near ? 4 * size : 1 + i % 2);
+    const alternate = quiet || ['storm', 'down', 'away', 'gather', 'scatter'].includes(name);
+    ctx.globalAlpha = alpha * (alternate ? 1 - weight : 1 - weight * (1 - dim));
+    base();
+    if (!alternate || quiet) continue;
+    ctx.globalAlpha = alpha * weight * dim;
     if (name === 'storm') {
       x = fraction(x - age * (near ? 2 : 1.2));
       y = fraction(y + age * .85);
-    }
-    if (name === 'down') y += .75 * progress ** 2;
-    if (name === 'away') x += .65 * progress ** 2;
-    ctx.fillStyle = red;
-    ctx.globalAlpha = dim * (.42 + .28 * Math.sin(i * 7 + cycle * 2));
-    if (name === 'storm') {
       ctx.strokeStyle = ctx.fillStyle;
       ctx.beginPath();
       ctx.moveTo(width * x, height * y);
       ctx.lineTo(width * (x + (near ? .065 : .025)), height * (y - (near ? .028 : .018)));
       ctx.stroke();
     }
+    if (name === 'down') y += .75 * progress ** 2;
+    if (name === 'away') x += .65 * progress ** 2;
     star(ctx, width * (.5 + (x - .5) * spread), height * (.5 + (y - .5) * spread),
       near ? 4 * size : 1 + i % 2);
   }
 
-  const pulse = index % 2 === 0 ? (1 - phase) ** 6 : phase ** 6;
-  const light = name === 'storm' ? .24 : name === 'down' ? 1 - progress : dim * spread;
-  constellations(ctx, sky, size, light, pulse, false);
-  if (['storm', 'gather', 'scatter', 'sleep', 'down', 'away'].includes(name)) return;
+  const [hx, hy] = trailPoint(song, time, path, times, width, height);
+  const [fx, fy] = sky[0].points[0];
+  const pulse = 1 - smooth(Math.hypot(hx - fx, hy - fy) / (size * 85));
+  const light = quiet ? 0 : name === 'storm' ? .24 : name === 'down' ? 1 - progress : dim * spread;
+  constellations(ctx, sky, size, 1 - weight * (1 - light), pulse, false);
+  if (name === 'candle') constellations(ctx, sky, size, weight, .5 + .35 * Math.sin(age * 23), true);
 
-  // The same procession traces a soft ellipse in the dream and a hard rectangle on screen.
-  if (name === 'orbit' || name === 'screen') {
-    for (let i = 0; i < 24; i++) {
-      const t = fraction(age * .45 - i / 24);
-      const a = t * Math.PI * 2;
-      const x = name === 'orbit' ? .5 + .39 * Math.cos(a) : .1 + .8 * Math.max(0, Math.min(1, 4 * t, 3 - 4 * t));
-      const y = name === 'orbit' ? .5 + .34 * Math.sin(a) : .15 + .7 * Math.max(0, Math.min(1, 4 * t - 1, 4 - 4 * t));
-      ctx.globalAlpha = 1 - i / 31;
-      ctx.fillStyle = red;
-      star(ctx, width * x, height * y, size * (i === 0 ? 12 : 6));
-    }
-    return;
-  }
-
-  const fomalhaut = sky[0].points[0];
-  const stops = [fomalhaut, sky[1].points[1], fomalhaut, sky[2].points[2]];
-  const [x0, y0] = stops[index % stops.length];
-  const [x1, y1] = stops[(index + 1) % stops.length];
-  let lead = phase;
-  if (name === 'stutter') {
-    lead += Math.sin(progress * cue.repeats * Math.PI * 2) * .085 * Math.sin(phase * Math.PI);
-  }
-  if (name === 'rush') lead += (1 - phase) * (1 - (1 - progress) ** 4);
-  if (name === 'paid') lead += (1 - phase) * Math.sin(progress * Math.PI) * .42;
-  // Shrink the tail on arrival, keeping the leader on the chart when the line changes.
-  for (let i = count - 1; i >= 0; i--) {
-    if (name === 'headless' && i === 0) continue;
-    const t = lead - i / (count - 1) * .31 * Math.sin(Math.PI * lead);
-    const u = t * t * (3 - 2 * t);
-    const arc = Math.sin(Math.PI * u) * bend * Math.min(width, height);
-    const x = x0 + (x1 - x0) * u + arc;
-    const y = y0 + (y1 - y0) * u - arc * .6;
+  const hide = quiet || ['storm', 'gather', 'scatter', 'sleep', 'down', 'away'].includes(name);
+  const shape = name === 'orbit' || name === 'screen' ? weight : 0;
+  const length = count + (24 - count) * shape;
+  const delay = period * .22 / count;
+  for (let i = Math.ceil(length) - 1; i >= 0; i--) {
+    const sample = time - i * (delay + (.092 - delay) * shape);
+    if (sample < 0) continue;
+    const [x, y] = trailPoint(song, sample, path, times, width, height);
+    const fade = hide || (name === 'headless' && i === 0) ? 1 - weight : 1;
     ctx.fillStyle = i === 0 ? bright : red;
-    ctx.globalAlpha = (1 - i / count * .75) * Math.min(1, Math.sin(Math.PI * lead) * 5);
-    star(ctx, x, y, size * (i === 0 ? 11 : 7 - i * .42));
+    ctx.globalAlpha = fade * (1 - i / length) * smooth(sample / .2) * smooth((song.duration - time) / .75);
+    star(ctx, x, y, size * (i === 0 ? 11 : 7 - i / length * 4));
   }
 }
 
@@ -145,6 +142,8 @@ export default function StarField({ song, time, cue }) {
   const [bounds, setBounds] = useState(null);
   const sky = useMemo(() => bounds && projectSky(bounds.width, bounds.height), [bounds]);
   const times = useMemo(() => flightTimes(song, routes[song.id].period), [song]);
+  const path = useMemo(() => sky && flightPath(sky, times, bounds.width, bounds.height, routes[song.id].bend),
+    [sky, times, bounds, song]);
   useLayoutEffect(() => {
     const observer = new ResizeObserver(([entry]) => setBounds(entry.contentRect));
     observer.observe(ref.current);
@@ -164,7 +163,7 @@ export default function StarField({ song, time, cue }) {
       canvas.height = h;
     }
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    draw(ctx, width, height, song.id, time, cue, sky, times);
-  }, [bounds, song, time, cue, sky, times]);
+    draw(ctx, width, height, song, time, cue, sky, times, path);
+  }, [bounds, song, time, cue, sky, times, path]);
   return <canvas ref={ref} className="song-stars" />;
 }

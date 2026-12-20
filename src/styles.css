@@ -207,6 +207,7 @@ main:focus { outline: none; }
 
 /* The photograph inside each HTTP Cat print occupies 600 × 400 of 750 × 600. */
 .song-photo {
+  opacity: var(--exposure);
   position: absolute; left: var(--x); top: var(--y); transform: translate(calc(-50% + var(--shift)), -50%);
   width: min(var(--size), var(--visible-height)); aspect-ratio: 3 / 2;
   overflow: hidden; z-index: -1;
@@ -217,7 +218,7 @@ main:focus { outline: none; }
 .shout, .pinpoint, .chase { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
 .shout { font-weight: 700; letter-spacing: -.075em; font-size: min(calc(180vw / var(--letters)), calc(var(--visible-height) * .84)); }
 .pinpoint { font-size: 15px; color: var(--ink); }
-.when-you-sleep .song-photo { opacity: .42; filter: grayscale(1); mix-blend-mode: luminosity; }
+.when-you-sleep .song-photo { opacity: calc(.42 * var(--exposure)); filter: grayscale(1); mix-blend-mode: luminosity; }
 .when-you-sleep .song-word { color: var(--ink); font-style: italic; text-shadow: -.16em .08em .05em #f1e6e259, .42em -.16em .18em #f1e6e238; }
 .chase, .infohazard .song-photo {
   left: clamp(20%, var(--aim-x, 50%), 80%);

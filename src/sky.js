@@ -50,3 +50,34 @@ export function flightAt(times, time) {
   const progress = (time - times[index]) / (times[index + 1] - times[index]);
   return { index, progress: Math.max(0, Math.min(1, progress)) };
 }
+
+// A shared velocity at each waypoint keeps the curve smooth even when
+// successive vocal phrases have different lengths.
+export function flightPath(sky, times, width, height, bend) {
+  const [fish, phoenix, crane] = sky.map(shape => shape.points);
+  return times.map((time, i) => {
+    const turn = i * 2.39996323;
+    const group = i % 2 === 0 ? fish : Math.sin(turn) > 0 ? phoenix : crane;
+    const point = group === fish && Math.cos(turn) > -.4 ? fish[0]
+      : group[Math.floor(group.length * ((i * .618033989) % 1))];
+    const duration = Math.max(time - (times[i-1] ?? time), (times[i+1] ?? time) - time);
+    const speed = (.38 + .13 * Math.sin(turn)) / duration;
+    const direction = Math.cos(turn * .73) > 0 ? 1 : -1;
+    return { point, velocity: [direction * width * speed, height * speed * bend * Math.sin(turn)] };
+  });
+}
+
+export function flightPoint(path, times, time) {
+  const { index, progress: t } = flightAt(times, time);
+  const a = path[index];
+  const b = path[index + 1];
+  const dt = times[index + 1] - times[index];
+  const u = t * t * (3 - 2 * t);
+  return a.point.map((v, axis) => v + (b.point[axis] - v) * u +
+    dt * t * (1 - t) * ((1 - t) * a.velocity[axis] - t * b.velocity[axis]));
+}
+
+export function smooth(t) {
+  const u = Math.min(1, Math.max(0, t));
+  return u * u * (3 - 2 * u);
+}
