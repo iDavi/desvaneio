@@ -163,9 +163,10 @@ main:focus { outline: none; }
 /* The song bar stays at the viewport bottom once 20% of the empty room is visible. */
 .song-room { --song-bar-height: 98px; --song-word-size: clamp(22px, 4vw, 52px); position: relative; height: 100vh; height: 100dvh; border-top: 2px solid var(--red); }
 .song-words { position: fixed; left: 0; right: 0; z-index: 4; overflow: hidden; color: var(--red); pointer-events: none; animation: song-words-enter .18s ease-out both; }
-.song-word { position: absolute; transform: translate(-50%, -50%); font-size: min(var(--song-word-size), calc(var(--visible-height) / 3)); line-height: 1.15; font-weight: 400; white-space: nowrap; }
-.song-words.is-row { display: flex; align-content: center; justify-content: center; flex-wrap: wrap; gap: .2em .35em; padding: 0 9%; font-size: var(--song-word-size); }
-.song-words.is-row .song-word { position: static; transform: none; }
+.song-words { isolation: isolate; display: flex; align-content: center; justify-content: center; flex-wrap: wrap;
+  gap: .7em 0; padding: 0 7%; font-size: min(var(--song-word-size), calc(var(--visible-height) / 7)); }
+.song-word { position: relative; padding: 0 .17em; line-height: 1.15; white-space: nowrap; }
+.lyric-star { position: absolute; top: 100%; width: clamp(12px, .45em, 19px); transform: translateX(-50%); fill: #ffaaaa; }
 .song-controls { position: fixed; z-index: 5; bottom: 0; left: 0; right: 0; min-height: var(--song-bar-height); border-top: 1px solid var(--red); background: var(--background); color: var(--ink); animation: song-controls-enter .2s ease-out both; }
 .song-controls-inner { display: grid; grid-template-columns: 52px minmax(0, 1fr) 48px; grid-template-rows: 36px 16px; column-gap: 18px; align-content: center; align-items: center; min-height: calc(var(--song-bar-height) - 1px); max-width: 1440px; margin: 0 auto; padding: 0 4% env(safe-area-inset-bottom); }
 .song-art { grid-row: 1 / 3; display: block; width: 52px; height: 52px; background: center / cover no-repeat; }
@@ -208,31 +209,17 @@ main:focus { outline: none; }
 /* The photograph inside each HTTP Cat print occupies 600 × 400 of 750 × 600. */
 .song-photo {
   opacity: var(--exposure);
-  position: absolute; left: var(--x); top: var(--y); transform: translate(calc(-50% + var(--shift)), -50%);
-  width: min(var(--size), var(--visible-height)); aspect-ratio: 3 / 2;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(32vmin, var(--visible-height)); aspect-ratio: 3 / 2;
   overflow: hidden; z-index: -1;
 }
 .song-photo img { position: absolute; width: 128%; max-width: none; left: -14%; top: -14%; transform-origin: 50% 42%; }
-.song-words { isolation: isolate; }
 .song-stars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
-.shout, .pinpoint, .chase { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
-.shout { font-weight: 700; letter-spacing: -.075em; font-size: min(calc(180vw / var(--letters)), calc(var(--visible-height) * .84)); }
-.pinpoint { font-size: 15px; color: var(--ink); }
 .when-you-sleep .song-photo { opacity: calc(.42 * var(--exposure)); filter: grayscale(1); mix-blend-mode: luminosity; }
 .when-you-sleep .song-word { color: var(--ink); font-style: italic; text-shadow: -.16em .08em .05em #f1e6e259, .42em -.16em .18em #f1e6e238; }
 .cat-follower {
   position: absolute; left: 50%; top: 50%; translate: -50% -50%;
   width: min(clamp(136px, 30vmin, 246px), calc(var(--visible-height) * .86));
-  aspect-ratio: 1; pointer-events: none; will-change: transform;
+  aspect-ratio: 3 / 2; pointer-events: none; will-change: transform;
 }
-.cat-follower .song-photo { width: 100%; top: 34%; z-index: 0; }
-.cat-follower .chase {
-  top: 83%; font-size: min(7vw, 5.8vh, 52px, calc(var(--visible-height) * .15));
-  font-weight: 700; letter-spacing: -.06em; text-shadow: 2px 1px var(--background);
-}
-.staircase {
-  position: absolute; display: flex; flex-wrap: wrap; align-items: flex-start;
-  gap: 0 .24em; width: 76%; left: calc(3% + var(--step) * 4.5%);
-  top: 50%; transform: translateY(-50%);
-}
-.staircase .song-word { font-size: min(7.5vw, 76px, calc(var(--visible-height) / 8)); font-weight: 500; line-height: .92; letter-spacing: -.06em; }
+.cat-follower .song-photo { width: 100%; z-index: 0; }

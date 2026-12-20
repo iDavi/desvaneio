@@ -31,55 +31,6 @@ export function projectSky(width, height) {
   });
 }
 
-// Arrive at a star on the first word of each line. Fill long instrumental
-// passages with evenly spaced flights, ending exactly on the next vocal.
-export function flightTimes(song, period) {
-  const times = [0];
-  for (const end of [...song.lyrics.map(line => line.words[0].start), song.duration]) {
-    const start = times.at(-1);
-    if (end - start < .66) continue;
-    const steps = Math.max(1, Math.round((end - start) / period));
-    for (let i = 1; i < steps; i++) times.push(start + (end - start) * i / steps);
-    times.push(end);
-  }
-  return times;
-}
-
-export function flightAt(times, time) {
-  const index = Math.min(times.length - 2, Math.max(0, times.findLastIndex(t => t <= time)));
-  const progress = (time - times[index]) / (times[index + 1] - times[index]);
-  return { index, progress: Math.max(0, Math.min(1, progress)) };
-}
-
-// A shared velocity at each waypoint keeps the curve smooth even when
-// successive vocal phrases have different lengths.
-export function flightPath(sky, times, width, height, bend) {
-  const [fish, phoenix, crane] = sky.map(shape => shape.points);
-  return times.map((time, i) => {
-    const turn = i * 2.39996323;
-    const group = i % 2 === 0 ? fish : Math.sin(turn) > 0 ? phoenix : crane;
-    const point = group === fish && Math.cos(turn) > -.4 ? fish[0]
-      : group[Math.floor(group.length * ((i * .618033989) % 1))];
-    const duration = Math.max(time - (times[i-1] ?? time), (times[i+1] ?? time) - time);
-    const speed = (.38 + .13 * Math.sin(turn)) / duration;
-    const direction = Math.cos(turn * .73) > 0 ? 1 : -1;
-    const figure = group === fish ? 0 : group === phoenix ? 1 : 2;
-    return { point, figure, star: group.indexOf(point), velocity: [direction * width * speed, height * speed * bend * Math.sin(turn)] };
-  });
-}
-
-export function flightPoint(path, times, time, sky) {
-  const { index, progress: t } = flightAt(times, time);
-  const a = path[index];
-  const b = path[index + 1];
-  const dt = times[index + 1] - times[index];
-  const u = t * t * (3 - 2 * t);
-  const start = sky ? sky[a.figure].points[a.star] : a.point;
-  const end = sky ? sky[b.figure].points[b.star] : b.point;
-  return start.map((v, axis) => v + (end[axis] - v) * u +
-    dt * t * (1 - t) * ((1 - t) * a.velocity[axis] - t * b.velocity[axis]));
-}
-
 export function smooth(t) {
   const u = Math.min(1, Math.max(0, t));
   return u * u * (3 - 2 * u);

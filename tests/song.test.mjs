@@ -1,34 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visibleLyrics,wordPosition} from '../src/songTimeline.js';
+import {visibleLyrics} from '../src/songTimeline.js';
 const phrases=[
  {start:1,end:4,words:[{text:'one',start:1,end:1.5},{text:'two',start:2,end:2.5}]},
  {start:5,end:8,words:[{text:'three',start:5,end:5.5},{text:'four',start:6,end:6.5}]},
 ];
-test('lyrics follow playback time, clear in gaps, and restore correctly when seeking backward',()=>{
+test('lyrics reserve the whole line and track the active word after a seek', () => {
  assert.equal(visibleLyrics(phrases,0),null);
- assert.deepEqual(visibleLyrics(phrases,1.2).words.map(w=>w.text),['one']);
- assert.deepEqual(visibleLyrics(phrases,3).words.map(w=>w.text),['two']);
+ assert.equal(visibleLyrics(phrases,1.2).words.length,2);
+ assert.equal(visibleLyrics(phrases,1.2).active,0);
+ assert.equal(visibleLyrics(phrases,3).active,1);
  assert.equal(visibleLyrics(phrases,4.5),null);
  assert.equal(visibleLyrics(phrases,7).index,1);
- assert.deepEqual(visibleLyrics(phrases,1.2).words.map(w=>w.text),['one']);
+ assert.equal(visibleLyrics(phrases,1.2).active,0);
  assert.equal(visibleLyrics(phrases,8),null);
-});
-test('readable rows reserve future words and reduced motion always uses rows',()=>{
- const row=visibleLyrics(phrases,5.1);assert(row.row);
- assert.equal(row.words.length,2);assert(row.words[0].visible);assert(!row.words[1].visible);
- assert(visibleLyrics(phrases,1.1,true).row);
-});
-test('word positions repeat deterministically and use distinct safe cells',()=>{
- for(let p=0;p<30;p++){
-  const cells=new Set();
-  for(let w=0;w<9;w++){
-   const pos=wordPosition(p,w);assert.deepEqual(pos,wordPosition(p,w));
-   assert(pos.x>=14&&pos.x<=86);assert(pos.y>=26&&pos.y<=74);
-   cells.add(`${Math.round((pos.x-18)/32)},${Math.round((pos.y-30)/20)}`);
-  }
-  assert.equal(cells.size,9);
- }
 });
 
 test('the song cues are ordered, stay inside the recording, and leave the instrumental break empty',async()=>{
@@ -63,7 +48,7 @@ test('all four recordings have equal chances and matching assets', async () => {
   let end = 0;
   for (const phrase of song.lyrics) {
    assert(phrase.start >= end && phrase.end <= song.duration);
-   assert(visibleLyrics(song.lyrics, phrase.words[0].start).words[0].visible);
+   assert(visibleLyrics(song.lyrics, phrase.words[0].start).active >= 0);
    end = phrase.end;
   }
  }
@@ -95,51 +80,14 @@ test('MBV problem phrases and the returning verse follow the vocal entries', asy
  const { readFile } = await import('node:fs/promises');
  const cues = JSON.parse(await readFile(new URL('../src/when-you-sleep-lyrics.json', import.meta.url), 'utf8'));
  assert.equal(visibleLyrics(cues, 60.5), null);
- assert.deepEqual(visibleLyrics(cues, 62.6).words.map(w => w.text), ['When', 'you', 'walk']);
+ const current = visibleLyrics(cues, 62.6);
+ assert.deepEqual(current.words.slice(0,current.active+1).map(w => w.text), ['When', 'you', 'walk']);
  assert.equal(visibleLyrics(cues, 112).words.at(-1).text, 'hair');
  assert.equal(visibleLyrics(cues, 142), null);
  assert.equal(visibleLyrics(cues, 143.2).words[0].text, 'When');
  assert.equal(visibleLyrics(cues, 146.6).index, 19);
  assert.equal(visibleLyrics(cues, 173.5).index, 26);
  assert.equal(visibleLyrics(cues, 177), null);
-});
-
-test('photo cuts follow playback, including after a backward seek', async () => {
- const { photoFrame } = await import('../src/songFrames.js');
- const nina = time => photoFrame('somebody-pay-nina', time, true);
- const first = nina(0);
- assert.equal(first.code, 402);
- assert.equal(nina(1.9).copies, 5);
- assert.deepEqual(nina(0), first);
- const still = time => photoFrame('when-you-sleep', time, true);
- assert.deepEqual(still(121), still(136));
- assert.equal(still(138).shift, 3);
- assert.notEqual(still(141).code, still(138).code);
- assert.equal(photoFrame('csirac', 0, false), null);
- assert(photoFrame('csirac', 2.2, false));
- const cat = time => photoFrame('infohazard', time, true);
- assert.deepEqual(cat(0), cat(1));
- assert.equal(cat(0).width, cat(7).width);
- assert.notEqual(cat(0).code, cat(7).code);
-});
-
-test('gestures start on sung words and reset on a seek', async () => {
- const { songs } = await import('../src/songs.js');
- const { lyricEffect } = await import('../src/lyricEffects.js');
- const cue = (id, time) => lyricEffect(songs.find(s => s.id === id), time)?.name;
- assert.equal(cue('csirac', 4.5), 'candle');
- assert.equal(cue('csirac', 5.98), 'storm');
- assert.equal(cue('csirac', 4.96), 'candle');
- assert.equal(cue('csirac', 12.3), 'scatter');
- assert.equal(cue('when-you-sleep', 46.65), 'sleep');
- assert.equal(cue('when-you-sleep', 62.84), 'away');
- assert.equal(cue('when-you-sleep', 70), undefined);
- assert.equal(cue('infohazard', 59.1), 'orbit');
- assert.equal(cue('infohazard', 65.33), 'screen');
- assert.equal(cue('somebody-pay-nina', 16), 'silence');
- assert.equal(cue('somebody-pay-nina', 20.38), undefined);
- assert.equal(cue('somebody-pay-nina', 20.39), 'paid');
- assert.equal(cue('somebody-pay-nina', 28.5), 'stutter');
 });
 
 test('the chart keeps all three figures in frame and preserves their proportions', async () => {
@@ -158,89 +106,33 @@ test('the chart keeps all three figures in frame and preserves their proportions
  }
 });
 
-test('shooting star reaches a stop on vocal entries and restores its phase after seeking', async () => {
- const { flightTimes, flightAt } = await import('../src/sky.js');
+test('the star follows every sung word and never shares a line with a photo', async () => {
  const { songs } = await import('../src/songs.js');
+ const { lyricStar } = await import('../src/starDance.js');
+ const { instrumentalPhoto } = await import('../src/songFrames.js');
  for (const song of songs) {
-  const times = flightTimes(song, 2);
-  assert.equal(times[0], 0);
-  assert.equal(times.at(-1), song.duration);
-  assert(times.every((t,i) => i === 0 || t > times[i-1]));
-  const first = song.lyrics.find(line => line.words[0].start > 1).words[0].start;
-  assert.equal(flightAt(times,first).progress, 0);
-  assert(flightAt(times,first - .01).progress > .98);
-  assert.equal(flightAt(times,first).progress, 0);
- }
-});
-
-test('shooting star carries its velocity through every waypoint, including old loop boundaries', async () => {
- const { flightPath, flightPoint, flightTimes, projectSky } = await import('../src/sky.js');
- const { songs } = await import('../src/songs.js');
- const sky = projectSky(390, 670);
- for (const song of songs) {
-  const times = flightTimes(song, 2);
-  const path = flightPath(sky, times, 390, 670, .1);
-  const delta = .00001;
-  for (const t of times.slice(1, -1)) {
-   const before = flightPoint(path, times, t - delta);
-   const at = flightPoint(path, times, t);
-   const after = flightPoint(path, times, t + delta);
-   for (let axis = 0; axis < 2; axis++) {
-    const incoming = (at[axis] - before[axis]) / delta;
-    const outgoing = (after[axis] - at[axis]) / delta;
-    assert(Math.abs(incoming - outgoing) < .12);
-   }
-   assert(Math.abs(after[0] - before[0]) > delta);
-  }
- }
-});
-
-test('lyric effects ease out before the next cue, while photo changes overlap', async () => {
- const { songs } = await import('../src/songs.js');
- const { lyricEffect } = await import('../src/lyricEffects.js');
- const { photoLayers, photoTimeline } = await import('../src/songFrames.js');
- const song = songs.find(s => s.id === 'csirac');
- for (const t of [4.5, 5.98, 6.56]) {
-  for (const dt of [-.001, .001]) assert((lyricEffect(song, t + dt)?.weight ?? 0) < .001);
- }
- const frames = photoTimeline(songs.find(s => s.id === 'when-you-sleep'));
- const layers = photoLayers(frames, 140.45, .9);
- assert.equal(layers.length, 2);
- assert.notEqual(layers[0].frame.code, layers[1].frame.code);
- for (const layer of layers) assert(Math.abs(layer.opacity - .5) < .001);
- assert.deepEqual(photoLayers(frames, 140.45, .9), layers);
-});
-
-test('all four recordings drive continuous motion with no jump on an eighth note', async () => {
- const { danceAt, danceSky } = await import('../src/starDance.js');
- const { projectSky } = await import('../src/sky.js');
- const { songs } = await import('../src/songs.js');
- const { default: beats } = await import('../src/song-beats.json', { with: { type: 'json' } });
- const sky = projectSky(1080, 640);
- for (const {id, duration} of songs) {
-  const { bpm, offset, levels } = beats[id];
-  assert(Math.abs(levels.length / 2 * 30 / bpm + offset - duration) < .25);
-  let high = 0;
-  for (let n = 1; n < levels.length / 2; n++) {
-   const t = offset + n * 30 / bpm;
-   const left = danceAt(id, t - .00001);
-   const right = danceAt(id, t + .00001);
-   for (const key of Object.keys(left)) assert(Math.abs(left[key] - right[key]) < .001, id);
-   const time = t + .28 * 30 / bpm;
-   high = Math.max(high, danceAt(id,time).accent);
-   const figures = danceSky(sky, id, time, 640 * .029);
-   for (const figure of figures) {
-    for (const [x,y] of figure.points) assert(x > 0 && x < 1080 && y > 0 && y < 640);
+  for (const line of song.lyrics) {
+   for (const [i, word] of line.words.entries()) {
+    const next = line.words[i + 1]?.start ?? line.end;
+    if (next <= word.start) continue;
+    const time = (word.start + next) / 2;
+    const lyrics = visibleLyrics(song.lyrics, time);
+    assert.equal(lyrics.active, i);
+    const marker = lyricStar(song.id, lyrics, time);
+    assert(Math.abs(marker.progress - .5) < .0001);
+    assert(marker.bounce >= 0 && marker.bounce <= 4);
+    assert.equal(instrumentalPhoto(song, time), null);
    }
   }
-  assert(high > .2);
-  assert.deepEqual(danceAt(id, 48), danceAt(id, 48));
  }
 });
 
-test('Infohazard moves more strongly when the bass comes in', async () => {
- const { danceAt } = await import('../src/starDance.js');
- const energy = start => Array.from({length: 300}, (_, i) => danceAt('infohazard', start + i / 30))
-  .reduce((sum, a) => sum + Math.hypot(a.x, a.y), 0);
- assert(energy(120) > 2 * energy(10));
+test('instrumentals hold one still and fade out before the next phrase', async () => {
+ const { songs } = await import('../src/songs.js');
+ const { instrumentalPhoto } = await import('../src/songFrames.js');
+ const song = songs.find(s => s.id === 'when-you-sleep');
+ assert.deepEqual(instrumentalPhoto(song, 120), instrumentalPhoto(song, 140));
+ assert(instrumentalPhoto(song, 120).opacity === 1);
+ assert(instrumentalPhoto(song, 143.05).opacity < .1);
+ assert.equal(instrumentalPhoto(song, 143.2), null);
 });

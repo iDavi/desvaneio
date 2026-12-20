@@ -95,8 +95,7 @@ export default function SongRoom() {
     try { await media.play(); setError(false); } catch { setError(true); }
   }
 
-  const keepLine = reducedMotion || song.id === 'when-you-sleep' || song.id === 'somebody-pay-nina';
-  const lyrics = visibleLyrics(song.lyrics, time, keepLine);
+  const lyrics = visibleLyrics(song.lyrics, time);
   const showWords = view.bar && view.bottom > view.top;
   useEffect(() => {
     if (preview) room.current.scrollIntoView({ block: 'start' });
