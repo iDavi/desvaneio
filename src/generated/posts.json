@@ -2,6 +2,15 @@
   "repository": "iDavi/desvaneio",
   "posts": [
     {
+      "number": 26,
+      "slug": "issue-26",
+      "title": "esmaecer",
+      "date": "2026-12-20",
+      "createdAt": "2026-12-20T06:59:11Z",
+      "body": "o powerpoint introduziu a transição \"transformar\" na versao 2016 do paccte office.\numa animacao que movia o estado das formas entre os slides pareceu mágica em algum ponto da minha vida.\ncomo todas as animacoes do powerpoint ja me pareceram magica em algum momento da vida.\n\ndentre elas, a esmaecer.\ntao simples\nadequada\numa forma perde opacidade aos poucos, ate desaparecer\n\nmas desapareceu mesmo?\na forma ainda existe na memoria\natualizacoes do estado nao aparecerao para o usuario\nate que a forma receba uma animacao de entrada novamente, pelo menos.\n\nenfim\npara todas as pessoas que esmaeceram",
+      "issueUrl": "https://github.com/iDavi/desvaneio/issues/26"
+    },
+    {
       "number": 24,
       "slug": "issue-24",
       "title": "the pigeon",
