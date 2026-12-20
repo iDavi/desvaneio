@@ -161,7 +161,7 @@ main:focus { outline: none; }
 .eye-canvas[hidden] { display: none; }
 
 /* The song bar stays at the viewport bottom once 20% of the empty room is visible. */
-.song-room { --background: #110281; background: var(--background); --song-bar-height: 98px; --song-word-size: clamp(22px, 4vw, 52px); position: relative; height: 100vh; height: 100dvh; border-top: 2px solid var(--red); }
+.song-room { --song-bar-height: 98px; --song-word-size: clamp(22px, 4vw, 52px); position: relative; height: 100vh; height: 100dvh; border-top: 2px solid var(--red); }
 .song-words { position: fixed; left: 0; right: 0; z-index: 4; overflow: hidden; color: var(--red); pointer-events: none; animation: song-words-enter .18s ease-out both; }
 .song-word { position: absolute; transform: translate(-50%, -50%); font-size: min(var(--song-word-size), calc(var(--visible-height) / 3)); line-height: 1.15; font-weight: 400; white-space: nowrap; }
 .song-words.is-row { display: flex; align-content: center; justify-content: center; flex-wrap: wrap; gap: .2em .35em; padding: 0 9%; font-size: var(--song-word-size); }

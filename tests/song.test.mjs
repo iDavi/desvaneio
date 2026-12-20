@@ -138,3 +138,34 @@ test('gestures start on sung words and reset on a seek', async () => {
  assert.equal(cue('somebody-pay-nina', 20.39), 'paid');
  assert.equal(cue('somebody-pay-nina', 28.5), 'stutter');
 });
+
+test('the chart keeps all three figures in frame and preserves their proportions', async () => {
+ const { projectSky } = await import('../src/sky.js');
+ for (const [w,h] of [[390,670],[1090,660],[320,480],[800,260]]) {
+  const sky = projectSky(w,h);
+  assert.deepEqual(sky.map(f => f.name), ['Piscis Austrinus', 'Phoenix', 'Grus']);
+  for (const {points,lines} of sky) {
+   for (const [x,y] of points) assert(x > 0 && x < w && y > 0 && y < h);
+   for (const i of lines.flat()) assert(points[i]);
+  }
+  const [fomalhaut, next] = sky[0].points;
+  assert(fomalhaut[0] < next[0] && fomalhaut[1] < next[1]);
+  const slope = (next[1] - fomalhaut[1]) / (next[0] - fomalhaut[0]);
+  assert(Math.abs(slope - 7.91) < .1);
+ }
+});
+
+test('shooting star reaches a stop on vocal entries and restores its phase after seeking', async () => {
+ const { flightTimes, flightAt } = await import('../src/sky.js');
+ const { songs } = await import('../src/songs.js');
+ for (const song of songs) {
+  const times = flightTimes(song, 2);
+  assert.equal(times[0], 0);
+  assert.equal(times.at(-1), song.duration);
+  assert(times.every((t,i) => i === 0 || t > times[i-1]));
+  const first = song.lyrics.find(line => line.words[0].start > 1).words[0].start;
+  assert.equal(flightAt(times,first).progress, 0);
+  assert(flightAt(times,first - .01).progress > .98);
+  assert.equal(flightAt(times,first).progress, 0);
+ }
+});

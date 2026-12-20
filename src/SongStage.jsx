@@ -33,7 +33,7 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
   return <>
     <div className={`song-words ${effect} ${line ? 'is-row' : ''}`} aria-hidden="true"
       style={{ top: view.top, height, '--visible-height': height + 'px' }}>
-      <StarField song={song.id} time={reducedMotion ? 0 : time} cue={cue} />
+      <StarField song={song} time={reducedMotion ? 0 : time} cue={cue} />
       {frame && <Photo frame={frame} />}
       {accent ? <span className={index % 4 === 0 ? 'pinpoint' : 'shout'}
         style={{ '--letters': last.text.length }}>{last.text}</span>
