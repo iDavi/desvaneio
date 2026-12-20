@@ -2,30 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import { chooseSong, songs } from './songs.js';
 import { visibleLyrics } from './songTimeline';
 import PlayPrompt from './PlayPrompt';
+import SongStage from './SongStage';
+import { photos } from './songFrames';
 
-const CAT_CODES = [
-  100, 101, 102, 103,
-  200, 201, 202, 203, 204, 205, 206, 207, 208, 214, 226,
-  300, 301, 302, 303, 304, 305, 307, 308,
-  400, 401, 402, 403, 404, 405, 406, 407, 408, 409, 410, 411,
-  412, 413, 414, 415, 416, 417, 418, 429, 500, 503,
-];
+const requested = new URLSearchParams(location.search).get('song');
+const preview = songs.find(song => song.id === requested);
 
 export default function SongRoom() {
-  const [song] = useState(() => chooseSong(songs));
+  const [song] = useState(() => preview ?? chooseSong(songs));
   const startTime = song.startTime ?? 0;
   const room = useRef(null);
   const audio = useRef(null);
   const playButton = useRef(null);
   const userPaused = useRef(false);
-  const preloadedCats = useRef(new Map());
   const [view, setView] = useState({ bar: false, cats: false, top: 0, bottom: 0 });
   const [playing, setPlaying] = useState(false);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [time, setTime] = useState(startTime);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState(false);
-  const [catIndex, setCatIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(
     () => matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
@@ -100,35 +95,30 @@ export default function SongRoom() {
     try { await media.play(); setError(false); } catch { setError(true); }
   }
 
-  const lyrics = visibleLyrics(song.lyrics, time, reducedMotion);
+  const keepLine = reducedMotion || song.id === 'when-you-sleep' || song.id === 'somebody-pay-nina';
+  const lyrics = visibleLyrics(song.lyrics, time, keepLine);
   const showWords = view.bar && view.bottom > view.top;
-  const showCats = view.cats && showWords && !lyrics?.words.some(word => word.visible);
+  useEffect(() => {
+    if (preview) room.current.scrollIntoView({ block: 'start' });
+  }, []);
 
   useEffect(() => {
-    if (!view.cats) return;
-    const upcoming = new Set();
-    for (let offset = 0; offset < 12; offset++) {
-      const code = CAT_CODES[(catIndex + offset) % CAT_CODES.length];
-      upcoming.add(code);
-      if (!preloadedCats.current.has(code)) {
-        const image = new Image();
-        image.src = `https://http.cat/${code}.jpg`;
-        preloadedCats.current.set(code, image);
-      }
+    if (!view.bar || reducedMotion) return;
+    for (const code of photos[song.id]) {
+      const image = new Image();
+      image.src = `https://http.cat/${code}.jpg`;
     }
-    for (const code of preloadedCats.current.keys()) {
-      if (!upcoming.has(code)) preloadedCats.current.delete(code);
-    }
-  }, [view.cats, catIndex]);
+  }, [song, view.bar, reducedMotion]);
 
-  useEffect(() => {
-    if (!showCats || reducedMotion) return;
-    const timer = setInterval(() => setCatIndex(index => (index + 1) % CAT_CODES.length), 350);
-    return () => clearInterval(timer);
-  }, [showCats, reducedMotion]);
+  function aim(event) {
+    if (song.id !== 'infohazard' || reducedMotion) return;
+    const style = room.current.style;
+    style.setProperty('--aim-x', event.clientX + 'px');
+    style.setProperty('--aim-y', event.clientY - view.top + 'px');
+  }
 
   return (
-    <section ref={room} className="song-room" aria-label={`${song.title} — ${song.artist}`}>
+    <section ref={room} onPointerMove={aim} onPointerDown={aim} className="song-room" aria-label={`${song.title} — ${song.artist}`}>
       <audio ref={audio} preload="none" src={`${import.meta.env.BASE_URL}audio/${song.id}.m4a`}
         onPlay={() => { setPlaying(true); setHasPlayed(true); }} onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setTime(audio.current.currentTime); }}
@@ -138,20 +128,7 @@ export default function SongRoom() {
           setDuration(audio.current.duration);
         }}
         onSeeked={() => setTime(audio.current.currentTime)} onError={() => setError(true)} />
-      {showWords && <>
-        <div className={`song-words${lyrics?.row ? ' is-row' : ''}`} aria-hidden="true"
-          style={{ top: view.top, height: view.bottom - view.top, '--visible-height': `${view.bottom - view.top}px` }}>
-          {lyrics?.words.map(word => <span key={word.id} className="song-word"
-            style={lyrics.row ? { visibility: word.visible ? 'visible' : 'hidden' } : { left: `${word.position.x}%`, top: `${word.position.y}%` }}>
-            {word.text}
-          </span>)}
-        </div>
-        <p className="sr-only">{lyrics?.words.filter(word => word.visible).map(word => word.text).join(' ')}</p>
-      </>}
-      {showCats && <div className="song-cats" aria-hidden="true"
-        style={{ top: view.top, height: view.bottom - view.top }}>
-        <img src={`https://http.cat/${CAT_CODES[catIndex]}.jpg`} alt="" />
-      </div>}
+      {showWords && <SongStage song={song} time={time} lyrics={lyrics} view={view} reducedMotion={reducedMotion} />}
       {view.bar && <div className="song-controls">
         <div className={`song-controls-inner${hasPlayed ? '' : ' is-awaiting-playback'}`}>
           <span className="song-art" aria-hidden="true" style={{ backgroundImage: `url("${import.meta.env.BASE_URL}images/${song.id}-cover.jpg")` }} />

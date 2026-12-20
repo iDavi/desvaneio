@@ -103,3 +103,19 @@ test('MBV problem phrases and the returning verse follow the vocal entries', asy
  assert.equal(visibleLyrics(cues, 173.5).index, 26);
  assert.equal(visibleLyrics(cues, 177), null);
 });
+
+test('photo cuts follow playback, including after a backward seek', async () => {
+ const { photoFrame } = await import('../src/songFrames.js');
+ const nina = time => photoFrame('somebody-pay-nina', time, true);
+ const first = nina(0);
+ assert.equal(first.code, 402);
+ assert.equal(nina(1.9).copies, 5);
+ assert.deepEqual(nina(0), first);
+ const still = time => photoFrame('when-you-sleep', time, true);
+ assert.deepEqual(still(121), still(136));
+ assert.equal(still(138).shift, 3);
+ assert.notEqual(still(141).code, still(138).code);
+ assert.equal(photoFrame('csirac', 0, false), null);
+ assert(photoFrame('csirac', 2.2, false));
+ assert.notEqual(photoFrame('infohazard', 0, true).zoom, photoFrame('infohazard', 1, true).zoom);
+});
