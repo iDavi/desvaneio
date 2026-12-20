@@ -2,6 +2,15 @@
   "repository": "iDavi/desvaneio",
   "posts": [
     {
+      "number": 22,
+      "slug": "issue-22",
+      "title": "clown",
+      "date": "2026-12-20",
+      "createdAt": "2026-12-20T06:42:48Z",
+      "body": "been a fool\nbeen a clown\nlost my way\nfrom up and down\nand i know\nyes i know\n\n\nand i see it in your eyes\nthat you werent really surprised\nfor me\nat all\nnot at all\nand i know by your smile\nits you",
+      "issueUrl": "https://github.com/iDavi/desvaneio/issues/22"
+    },
+    {
       "number": 21,
       "slug": "issue-21",
       "title": "Quem é que lhe diz que o senhor tem uma posição?",
