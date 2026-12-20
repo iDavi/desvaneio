@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { danceAt, danceSky } from './starDance';
 import { lyricEffect } from './lyricEffects';
-import { flightPoint, flightPath, flightTimes, projectSky, smooth } from './sky';
+import { flightAt, flightPoint, flightPath, flightTimes, projectSky, smooth } from './sky';
 
 const red = '#ff8181';
 const bright = '#ffaaaa';
@@ -39,7 +40,7 @@ function star(ctx, x, y, radius) {
 function constellations(ctx, sky, size, light, pulse, solitary) {
   ctx.strokeStyle = red;
   ctx.lineWidth = 1;
-  for (const [j, { points, lines }] of sky.entries()) {
+  for (const [j, { points, lines, accent }] of sky.entries()) {
     if (!solitary) {
       ctx.globalAlpha = light * (j ? .32 : .58);
       for (const line of lines) {
@@ -53,34 +54,45 @@ function constellations(ctx, sky, size, light, pulse, solitary) {
       if (solitary && !fomalhaut) return;
       ctx.globalAlpha = light * (fomalhaut ? 1 : .83);
       ctx.fillStyle = fomalhaut ? bright : red;
-      star(ctx, x, y, size * (fomalhaut ? 14 + 5 * pulse : i % 3 === 0 ? 6 : 4));
+      star(ctx, x, y, size * (fomalhaut ? 14 + 5 * pulse + 4 * accent : (i % 3 === 0 ? 6 : 4) + 2 * accent));
     });
   }
 }
 
 // Each point samples the same trajectory slightly earlier in the recording.
 // A tail can span two phrases without collapsing at the boundary.
-function trailPoint(song, time, path, times, width, height) {
+function trailPoint(song, time, path, times, width, height, sky) {
   const cue = lyricEffect(song, time);
   const { name, weight = 0, progress } = cue ?? {};
   let offset = 0;
   if (name === 'stutter') offset = Math.sin(progress * cue.repeats * Math.PI * 2) * .09;
   if (name === 'rush') offset = .12;
   if (name === 'paid') offset = Math.sin(progress * Math.PI) * .14;
-  const [x, y] = flightPoint(path, times, time + offset * weight);
+  const clock = time + offset * weight;
+  const { progress: phase } = flightAt(times, clock);
+  const move = danceAt(song.id, time);
+  const step = Math.sin(Math.PI * phase) ** 2;
+  const reach = Math.min(width, height) * .052 * step;
+  const point = flightPoint(path, times, clock, sky);
+  const x = point[0] + reach * move.x;
+  const y = point[1] + reach * move.y;
   if (name !== 'orbit' && name !== 'screen') return [x, y];
-  const t = fraction(time * .45);
+  const t = fraction(time * 148 / 360 + .024 * move.x);
   const a = t * Math.PI * 2;
   const targetX = name === 'orbit' ? .5 + .39 * Math.cos(a) : .1 + .8 * Math.max(0, Math.min(1, 4*t, 3-4*t));
   const targetY = name === 'orbit' ? .5 + .34 * Math.sin(a) : .15 + .7 * Math.max(0, Math.min(1, 4*t-1, 4-4*t));
   return [x + weight * (targetX * width - x), y + weight * (targetY * height - y)];
 }
 
-function draw(ctx, width, height, song, time, cue, sky, times, path) {
+function draw(ctx, width, height, song, time, cue, chart, times, path) {
   const { name, age, progress, weight = 0 } = cue ?? {};
   const { period, count } = routes[song.id];
   const size = Math.min(1.35, Math.max(.75, width / 1000));
   const cycle = time / period;
+  const unit = Math.min(width, height) * .029;
+  const dance = danceAt(song.id, time);
+  const sky = danceSky(chart, song.id, time, unit);
+
   ctx.clearRect(0, 0, width, height);
   const quiet = name === 'silence' || name === 'candle';
   const spread = name === 'gather' ? 1 - .94 * progress :
@@ -94,7 +106,10 @@ function draw(ctx, width, height, song, time, cue, sky, times, path) {
     let y = fraction(i * .569840296);
     ctx.fillStyle = red;
     const alpha = .42 + .28 * Math.sin(i * 7 + cycle * 2);
-    const base = () => star(ctx, width * x, height * y, near ? 4 * size : 1 + i % 2);
+    const depth = near ? 1 : .16;
+    const dx = unit * depth * dance.x * (i % 2 ? 1 : -1);
+    const dy = unit * depth * dance.y;
+    const base = () => star(ctx, width * x + dx, height * y + dy, near ? (4 + dance.accent * 2) * size : 1 + i % 2);
     const alternate = quiet || ['storm', 'down', 'away', 'gather', 'scatter'].includes(name);
     ctx.globalAlpha = alpha * (alternate ? 1 - weight : 1 - weight * (1 - dim));
     base();
@@ -115,7 +130,7 @@ function draw(ctx, width, height, song, time, cue, sky, times, path) {
       near ? 4 * size : 1 + i % 2);
   }
 
-  const [hx, hy] = trailPoint(song, time, path, times, width, height);
+  const [hx, hy] = trailPoint(song, time, path, times, width, height, sky);
   const [fx, fy] = sky[0].points[0];
   const pulse = 1 - smooth(Math.hypot(hx - fx, hy - fy) / (size * 85));
   const light = quiet ? 0 : name === 'storm' ? .24 : name === 'down' ? 1 - progress : dim * spread;
@@ -129,11 +144,11 @@ function draw(ctx, width, height, song, time, cue, sky, times, path) {
   for (let i = Math.ceil(length) - 1; i >= 0; i--) {
     const sample = time - i * (delay + (.092 - delay) * shape);
     if (sample < 0) continue;
-    const [x, y] = trailPoint(song, sample, path, times, width, height);
+    const [x, y] = trailPoint(song, sample, path, times, width, height, sky);
     const fade = hide || (name === 'headless' && i === 0) ? 1 - weight : 1;
     ctx.fillStyle = i === 0 ? bright : red;
     ctx.globalAlpha = fade * (1 - i / length) * smooth(sample / .2) * smooth((song.duration - time) / .75);
-    star(ctx, x, y, size * (i === 0 ? 11 : 7 - i / length * 4));
+    star(ctx, x, y, size * (i === 0 ? 12 + dance.accent * 5 : 7 - i / length * 4));
   }
 }
 

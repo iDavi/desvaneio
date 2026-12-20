@@ -210,3 +210,37 @@ test('lyric effects ease out before the next cue, while photo changes overlap', 
  for (const layer of layers) assert(Math.abs(layer.opacity - .5) < .001);
  assert.deepEqual(photoLayers(frames, 140.45, .9), layers);
 });
+
+test('all four recordings drive continuous motion with no jump on an eighth note', async () => {
+ const { danceAt, danceSky } = await import('../src/starDance.js');
+ const { projectSky } = await import('../src/sky.js');
+ const { songs } = await import('../src/songs.js');
+ const { default: beats } = await import('../src/song-beats.json', { with: { type: 'json' } });
+ const sky = projectSky(1080, 640);
+ for (const {id, duration} of songs) {
+  const { bpm, offset, levels } = beats[id];
+  assert(Math.abs(levels.length / 2 * 30 / bpm + offset - duration) < .25);
+  let high = 0;
+  for (let n = 1; n < levels.length / 2; n++) {
+   const t = offset + n * 30 / bpm;
+   const left = danceAt(id, t - .00001);
+   const right = danceAt(id, t + .00001);
+   for (const key of Object.keys(left)) assert(Math.abs(left[key] - right[key]) < .001, id);
+   const time = t + .28 * 30 / bpm;
+   high = Math.max(high, danceAt(id,time).accent);
+   const figures = danceSky(sky, id, time, 640 * .029);
+   for (const figure of figures) {
+    for (const [x,y] of figure.points) assert(x > 0 && x < 1080 && y > 0 && y < 640);
+   }
+  }
+  assert(high > .2);
+  assert.deepEqual(danceAt(id, 48), danceAt(id, 48));
+ }
+});
+
+test('Infohazard moves more strongly when the bass comes in', async () => {
+ const { danceAt } = await import('../src/starDance.js');
+ const energy = start => Array.from({length: 300}, (_, i) => danceAt('infohazard', start + i / 30))
+  .reduce((sum, a) => sum + Math.hypot(a.x, a.y), 0);
+ assert(energy(120) > 2 * energy(10));
+});

@@ -63,17 +63,20 @@ export function flightPath(sky, times, width, height, bend) {
     const duration = Math.max(time - (times[i-1] ?? time), (times[i+1] ?? time) - time);
     const speed = (.38 + .13 * Math.sin(turn)) / duration;
     const direction = Math.cos(turn * .73) > 0 ? 1 : -1;
-    return { point, velocity: [direction * width * speed, height * speed * bend * Math.sin(turn)] };
+    const figure = group === fish ? 0 : group === phoenix ? 1 : 2;
+    return { point, figure, star: group.indexOf(point), velocity: [direction * width * speed, height * speed * bend * Math.sin(turn)] };
   });
 }
 
-export function flightPoint(path, times, time) {
+export function flightPoint(path, times, time, sky) {
   const { index, progress: t } = flightAt(times, time);
   const a = path[index];
   const b = path[index + 1];
   const dt = times[index + 1] - times[index];
   const u = t * t * (3 - 2 * t);
-  return a.point.map((v, axis) => v + (b.point[axis] - v) * u +
+  const start = sky ? sky[a.figure].points[a.star] : a.point;
+  const end = sky ? sky[b.figure].points[b.star] : b.point;
+  return start.map((v, axis) => v + (end[axis] - v) * u +
     dt * t * (1 - t) * ((1 - t) * a.velocity[axis] - t * b.velocity[axis]));
 }
 
