@@ -1,12 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import csiracLyrics from './csirac-lyrics.json';
-import whenYouSleepLyrics from './when-you-sleep-lyrics.json';
-import { chooseSong } from './songs.js';
-
-const songs = [
-  { id: 'csirac', title: 'CSIRAC', artist: 'Ninajirachi', duration: 201.931, lyrics: csiracLyrics },
-  { id: 'when-you-sleep', title: 'When You Sleep', artist: 'my bloody valentine', duration: 251.88, lyrics: whenYouSleepLyrics, startTime: whenYouSleepLyrics[0].words[0].start },
-];
+import { chooseSong, songs } from './songs.js';
 import { visibleLyrics } from './songTimeline';
 import PlayPrompt from './PlayPrompt';
 

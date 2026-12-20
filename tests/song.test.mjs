@@ -48,11 +48,25 @@ test('the song cues are ordered, stay inside the recording, and leave the instru
  assert.equal(visibleLyrics(cues,201.931),null);
 });
 
-test('both tracks can be selected with an equal random interval', async () => {
- const { chooseSong } = await import('../src/songs.js');
- const songs = ['csirac', 'when-you-sleep'];
- for (const value of [0, 0.25, 0.499999]) assert.equal(chooseSong(songs, () => value), 'csirac');
- for (const value of [0.5, 0.75, 0.999999]) assert.equal(chooseSong(songs, () => value), 'when-you-sleep');
+test('all four recordings have equal chances and matching assets', async () => {
+ const { chooseSong, songs } = await import('../src/songs.js');
+ const { access } = await import('node:fs/promises');
+ const ids = ['csirac', 'when-you-sleep', 'infohazard', 'somebody-pay-nina'];
+ assert.deepEqual(songs.map(song => song.id), ids);
+ for (const [i, song] of songs.entries()) {
+  for (const offset of [0, 0.999999]) {
+   assert.equal(chooseSong(songs, () => (i + offset) / songs.length), song);
+  }
+  await access(new URL(`../public/audio/${song.id}.m4a`, import.meta.url));
+  await access(new URL(`../public/images/${song.id}-cover.jpg`, import.meta.url));
+  assert(song.lyrics.length > 0);
+  let end = 0;
+  for (const phrase of song.lyrics) {
+   assert(phrase.start >= end && phrase.end <= song.duration);
+   assert(visibleLyrics(song.lyrics, phrase.words[0].start).words[0].visible);
+   end = phrase.end;
+  }
+ }
 });
 
 test('MBV cues follow the recording and leave instrumental passages empty', async () => {
