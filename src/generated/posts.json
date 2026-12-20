@@ -2,6 +2,15 @@
   "repository": "iDavi/desvaneio",
   "posts": [
     {
+      "number": 23,
+      "slug": "issue-23",
+      "title": "the lonely dot",
+      "date": "2026-12-20",
+      "createdAt": "2026-12-20T06:44:59Z",
+      "body": "\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n. - _hey guys, im the lonely dot_\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n,",
+      "issueUrl": "https://github.com/iDavi/desvaneio/issues/23"
+    },
+    {
       "number": 22,
       "slug": "issue-22",
       "title": "clown",
