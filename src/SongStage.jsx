@@ -1,3 +1,5 @@
+import { lyricEffect } from './lyricEffects';
+import StarField from './StarField';
 import { photoFrame } from './songFrames';
 
 function Photo({ frame }) {
@@ -16,7 +18,10 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
   const active = words.filter(word => word.visible);
   const last = active.at(-1);
   const gap = !last;
-  const frame = view.cats && !reducedMotion && photoFrame(song.id, time, gap, index);
+  const cue = reducedMotion ? null : lyricEffect(song, time);
+  const frame = view.cats && !reducedMotion && photoFrame(song.id, time, gap, index, cue);
+  const drift = cue?.name === 'away' ? cue.progress ** 2 : 0;
+  const fall = cue?.name === 'down' ? cue.progress ** 2 : 0;
   const effect = reducedMotion ? '' : song.id;
   const height = view.bottom - view.top;
   const accent = effect === 'csirac' && last && index % 4 !== 1 &&
@@ -28,6 +33,7 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
   return <>
     <div className={`song-words ${effect} ${line ? 'is-row' : ''}`} aria-hidden="true"
       style={{ top: view.top, height, '--visible-height': height + 'px' }}>
+      <StarField song={song.id} time={reducedMotion ? 0 : time} cue={cue} />
       {frame && <Photo frame={frame} />}
       {accent ? <span className={index % 4 === 0 ? 'pinpoint' : 'shout'}
         style={{ '--letters': last.text.length }}>{last.text}</span>
@@ -37,7 +43,8 @@ export default function SongStage({ song, time, lyrics, view, reducedMotion }) {
             style={{ visibility: word.visible ? 'visible' : 'hidden', marginTop: (i % 4) * .48 + 'em' }}>{word.text}</span>)}
         </div>
         : words.map(word => <span key={word.id} className="song-word"
-          style={line ? { visibility: word.visible ? 'visible' : 'hidden' }
+          style={line ? { visibility: word.visible ? 'visible' : 'hidden',
+              translate: `${drift * 65}vw ${fall * 35}vh`, opacity: 1 - drift }
             : { left: word.position.x + '%', top: word.position.y + '%' }}>
           {word.text}
         </span>)}

@@ -6,8 +6,12 @@ export const photos = {
   'somebody-pay-nina': [402, 418],
 };
 
-export function photoFrame(id, time, gap, index) {
+export function photoFrame(id, time, gap, index, cue) {
   const codes = photos[id];
+  if (['silence', 'candle', 'storm', 'scatter', 'screen', 'orbit', 'away'].includes(cue?.name)) return null;
+  if (cue?.name === 'paid') {
+    return { code: 402, x: 76, y: 26, width: 18, copies: Math.min(3, 1 + Math.floor(cue.age * 6)) };
+  }
   if (id === 'when-you-sleep') {
     const hold = Math.floor(time / 20);
     return { code: codes[hold % codes.length], x: 50, y: 50,
@@ -15,7 +19,7 @@ export function photoFrame(id, time, gap, index) {
   }
   if (id === 'somebody-pay-nina') {
     const beat = Math.floor(time * 135 / 60);
-    if (!gap && beat % 8 > 0) return null;
+    if (!gap) return null;
     return { code: beat % 32 === 31 ? 418 : 402, x: 23 + (beat % 5) * 13,
       y: gap ? 40 + (beat % 4) * 7 : 20, width: gap ? 27 : 14, copies: gap ? beat % 5 + 1 : 1 };
   }

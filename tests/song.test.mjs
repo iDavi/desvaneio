@@ -119,3 +119,22 @@ test('photo cuts follow playback, including after a backward seek', async () => 
  assert(photoFrame('csirac', 2.2, false));
  assert.notEqual(photoFrame('infohazard', 0, true).zoom, photoFrame('infohazard', 1, true).zoom);
 });
+
+test('gestures start on sung words and reset on a seek', async () => {
+ const { songs } = await import('../src/songs.js');
+ const { lyricEffect } = await import('../src/lyricEffects.js');
+ const cue = (id, time) => lyricEffect(songs.find(s => s.id === id), time)?.name;
+ assert.equal(cue('csirac', 4.5), 'candle');
+ assert.equal(cue('csirac', 5.98), 'storm');
+ assert.equal(cue('csirac', 4.96), 'candle');
+ assert.equal(cue('csirac', 12.3), 'scatter');
+ assert.equal(cue('when-you-sleep', 46.65), 'sleep');
+ assert.equal(cue('when-you-sleep', 62.84), 'away');
+ assert.equal(cue('when-you-sleep', 70), undefined);
+ assert.equal(cue('infohazard', 59.1), 'orbit');
+ assert.equal(cue('infohazard', 65.33), 'screen');
+ assert.equal(cue('somebody-pay-nina', 16), 'silence');
+ assert.equal(cue('somebody-pay-nina', 20.38), undefined);
+ assert.equal(cue('somebody-pay-nina', 20.39), 'paid');
+ assert.equal(cue('somebody-pay-nina', 28.5), 'stutter');
+});
