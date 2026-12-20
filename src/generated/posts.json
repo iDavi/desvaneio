@@ -2,6 +2,15 @@
   "repository": "iDavi/desvaneio",
   "posts": [
     {
+      "number": 24,
+      "slug": "issue-24",
+      "title": "the pigeon",
+      "date": "2026-12-20",
+      "createdAt": "2026-12-20T06:49:55Z",
+      "body": "Like most living creatures,\n\nthe pigeon quickly associates\nthe pressing of a lever with reward.\n\nBut when a timer releases the seal\nautomatically every 20 seconds,\n\nthe pigeon wonders,\n\n\"What did I do\nto deserve this?\"",
+      "issueUrl": "https://github.com/iDavi/desvaneio/issues/24"
+    },
+    {
       "number": 23,
       "slug": "issue-23",
       "title": "the lonely dot",
