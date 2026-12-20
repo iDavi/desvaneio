@@ -53,11 +53,6 @@ function constellations(ctx, sky, size, light, pulse, solitary) {
       ctx.globalAlpha = light * (fomalhaut ? 1 : .83);
       ctx.fillStyle = fomalhaut ? bright : red;
       star(ctx, x, y, size * (fomalhaut ? 14 + 5 * pulse : i % 3 === 0 ? 6 : 4));
-      if (fomalhaut) {
-        ctx.font = `italic ${Math.max(12, size * 14)}px Ubuntu, sans-serif`;
-        ctx.textAlign = 'right';
-        ctx.fillText('Fomalhaut', x - 19 * size, y + 4);
-      }
     });
   }
 }
