@@ -2,6 +2,15 @@
   "repository": "iDavi/desvaneio",
   "posts": [
     {
+      "number": 27,
+      "slug": "issue-27",
+      "title": "o que o mark fisher diria",
+      "date": "2026-12-22",
+      "createdAt": "2026-12-23T00:50:43Z",
+      "body": "o que o mark fisher diria?",
+      "issueUrl": "https://github.com/iDavi/desvaneio/issues/27"
+    },
+    {
       "number": 24,
       "slug": "issue-24",
       "title": "the pigeon",
